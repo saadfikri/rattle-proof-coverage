@@ -1,0 +1,102 @@
+name: 'Rattle Proof Coverage'
+description: 'Measure and report proof coverage in Rattle projects'
+author: 'Saad Fikri'
+
+branding:
+  icon: 'check-circle'
+  color: 'green'
+
+inputs:
+  path:
+    description: 'Directory to scan for .rt files'
+    default: '.'
+  output:
+    description: 'JSON report output path'
+    default: 'proof-coverage.json'
+  format:
+    description: 'Output format: json, md, both'
+    default: 'both'
+  comment:
+    description: 'Post coverage summary as PR comment'
+    default: 'true'
+  badge-artifact:
+    description: 'Upload report as artifact'
+    default: 'true'
+  no-verify:
+    description: 'Parse-only mode (skip proof verification)'
+    default: 'false'
+
+outputs:
+  coverage_percent:
+    description: 'Proof coverage percentage'
+    value: ${{ steps.scan.outputs.coverage_percent }}
+  badge_url:
+    description: 'shields.io badge URL'
+    value: ${{ steps.scan.outputs.badge_url }}
+  json_path:
+    description: 'Path to JSON report'
+    value: ${{ steps.scan.outputs.json_path }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Install dependencies
+      shell: bash
+      run: |
+        if ! command -v jq >/dev/null 2>&1; then
+          sudo apt-get update -qq && sudo apt-get install -y -qq jq
+        fi
+
+    - name: Run proof coverage scan
+      id: scan
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_OUTPUT: ${{ inputs.output }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_NO_VERIFY: ${{ inputs.no-verify }}
+      run: |
+        SCAN_ARGS=("--dir" "$INPUT_PATH" "-o" "$INPUT_OUTPUT" "--format" "$INPUT_FORMAT")
+        if [ "$INPUT_NO_VERIFY" = "true" ]; then
+          SCAN_ARGS+=("--no-verify")
+        fi
+        "${{ github.action_path }}/bin/rattle-proof-coverage" scan "${SCAN_ARGS[@]}"
+
+        pct=$(jq -r '.summary.coverage_percent' "$INPUT_OUTPUT")
+        badge=$(jq -r '.badge_url' "$INPUT_OUTPUT")
+        echo "coverage_percent=$pct" >> "$GITHUB_OUTPUT"
+        echo "badge_url=$badge" >> "$GITHUB_OUTPUT"
+        echo "json_path=$INPUT_OUTPUT" >> "$GITHUB_OUTPUT"
+
+    - name: Comment on PR
+      if: ${{ inputs.comment == 'true' && github.event_name == 'pull_request' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        INPUT_OUTPUT: ${{ inputs.output }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        GITHUB_REPO: ${{ github.repository }}
+      run: |
+        MD_FILE="${INPUT_OUTPUT%.json}.md"
+        if [ ! -f "$MD_FILE" ]; then
+          echo "No markdown report found, skipping PR comment"
+          exit 0
+        fi
+        BODY=$(cat "$MD_FILE")
+
+        EXISTING=$(gh api "repos/${GITHUB_REPO}/issues/${PR_NUMBER}/comments" \
+          --jq '.[] | select(.body | startswith("## Proof Coverage")) | .id' | head -1 || true)
+
+        if [ -n "$EXISTING" ]; then
+          gh api "repos/${GITHUB_REPO}/issues/comments/${EXISTING}" \
+            -X PATCH -f body="$BODY"
+        else
+          gh pr comment "$PR_NUMBER" --body "$BODY"
+        fi
+
+    - name: Upload artifact
+      if: ${{ inputs.badge-artifact == 'true' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: proof-coverage
+        path: ${{ inputs.output }}

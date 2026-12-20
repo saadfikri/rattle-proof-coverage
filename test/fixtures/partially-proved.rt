@@ -1,0 +1,16 @@
+fn safe_add(a: usize, b: usize) -> usize
+    requires { a + b < 2 ^ usize_bits }
+    ensures { result == a + b }
+{
+    a + b
+}
+
+fn broken_max(a: usize, b: usize) -> usize
+    ensures { result >= a }
+{
+    a
+}
+
+fn no_contract_fn(x: usize) -> usize {
+    x + 1
+}

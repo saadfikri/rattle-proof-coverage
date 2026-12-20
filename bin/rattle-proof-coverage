@@ -1,0 +1,207 @@
+#!/bin/bash
+set -euo pipefail
+
+readonly VERSION="0.1.0"
+SCRIPT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+readonly SCRIPT_DIR
+
+# Temp file cleanup on exit
+TMPFILES=()
+cleanup() { [ ${#TMPFILES[@]} -gt 0 ] && rm -f "${TMPFILES[@]}"; return 0; }
+trap cleanup EXIT
+
+# shellcheck source=lib/colors.sh
+source "$SCRIPT_DIR/lib/colors.sh"
+# shellcheck source=lib/parse-source.sh
+source "$SCRIPT_DIR/lib/parse-source.sh"
+# shellcheck source=lib/run-prover.sh
+source "$SCRIPT_DIR/lib/run-prover.sh"
+# shellcheck source=lib/parse-errors.sh
+source "$SCRIPT_DIR/lib/parse-errors.sh"
+# shellcheck source=lib/report.sh
+source "$SCRIPT_DIR/lib/report.sh"
+
+usage() {
+    cat <<TEXT
+rattle-proof-coverage $VERSION — Proof coverage badges for Rattle projects.
+
+USAGE:
+    rattle-proof-coverage <COMMAND> [OPTIONS]
+
+COMMANDS:
+    scan [DIR]           Scan .rt files and generate proof coverage report
+    badge [JSON]         Generate badge URL from existing JSON report
+    version              Show version
+    help                 Show this help
+
+SCAN OPTIONS:
+    -o, --output FILE    Write JSON report to FILE (default: proof-coverage.json)
+    --format FORMAT      Output format: json, md, both (default: json)
+    --no-verify          Parse-only mode (skip proof verification)
+    --dir DIR            Directory to scan (default: current directory)
+
+EXAMPLES:
+    rattle-proof-coverage scan
+    rattle-proof-coverage scan src/ -o report.json --format both
+    rattle-proof-coverage scan --no-verify
+    rattle-proof-coverage badge proof-coverage.json
+
+BADGE COLORS:
+    100%     brightgreen   "fully proved"
+    80-99%   green         "mostly proved"
+    50-79%   yellow        "partially proved"
+    <50%     red           "unproved"
+TEXT
+}
+
+# --- scan command ---
+
+cmd_scan() {
+    local dir="." output="proof-coverage.json" format="json" no_verify=false
+
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            -o|--output)  [ $# -ge 2 ] || die "-o needs a path"; output="$2"; shift 2 ;;
+            --format)     [ $# -ge 2 ] || die "--format needs a value"; format="$2"; shift 2 ;;
+            --no-verify)  no_verify=true; shift ;;
+            --dir)        [ $# -ge 2 ] || die "--dir needs a path"; dir="$2"; shift 2 ;;
+            --)           shift; break ;;
+            -*)           die "Unknown option: $1" ;;
+            *)            dir="$1"; shift ;;
+        esac
+    done
+
+    case "$format" in
+        json|md|both) ;;
+        *) die "Invalid format: $format (use json, md, or both)" ;;
+    esac
+
+    [ -d "$dir" ] || die "Directory not found: $dir"
+
+    info "Scanning ${BOLD}${dir}${NC} for .rt files..."
+
+    # Step 1: Parse source files
+    local functions_data
+    functions_data=$(parse_directory "$dir") || die "No .rt files found in $dir"
+
+    local total with_contracts no_contracts
+    total=$(echo "$functions_data" | wc -l | tr -d ' ')
+    with_contracts=$(echo "$functions_data" | awk -F: '$4 == "1" || $5 == "1"' | wc -l | tr -d ' ')
+    no_contracts=$((total - with_contracts))
+
+    info "Found ${BOLD}$total${NC} functions ($with_contracts with contracts, $no_contracts without)"
+
+    # Step 2: Run verification (or parse-only)
+    local mode="parse-only"
+    local failed_file=""
+
+    if [ "$no_verify" = false ]; then
+        if can_prove && find_rattle; then
+            mode="full"
+            info "Running proof verification with ${BOLD}$RATTLE_CMD${NC}..."
+
+            local stderr_file funcs_tmp errors_tmp
+            stderr_file=$(mktemp); TMPFILES+=("$stderr_file")
+            failed_file=$(mktemp); TMPFILES+=("$failed_file")
+
+            run_verification_dir "$dir" "$stderr_file" || true
+
+            funcs_tmp=$(mktemp); TMPFILES+=("$funcs_tmp")
+            echo "$functions_data" > "$funcs_tmp"
+
+            errors_tmp=$(mktemp); TMPFILES+=("$errors_tmp")
+            parse_proof_errors "$stderr_file" > "$errors_tmp"
+
+            if [ -s "$errors_tmp" ]; then
+                map_errors_to_functions "$funcs_tmp" "$errors_tmp" > "$failed_file"
+            fi
+        else
+            info "Parse-only mode (proof verification requires x86-64 Linux)"
+        fi
+    else
+        info "Parse-only mode (--no-verify)"
+    fi
+
+    # Step 3: Generate report
+    local json_output
+    json_output=$(generate_json "$functions_data" "$failed_file" "$mode")
+
+    echo "$json_output" > "$output"
+    info "Report written to ${BOLD}$output${NC}"
+
+    # Extract summary for display (use jq if available, fallback to grep)
+    local coverage proved badge_url_val
+    if command -v jq >/dev/null 2>&1; then
+        coverage=$(jq -r '.summary.coverage_percent' "$output")
+        proved=$(jq -r '.summary.proved' "$output")
+        badge_url_val=$(jq -r '.badge_url' "$output")
+    else
+        coverage=$(echo "$json_output" | grep '"coverage_percent"' | grep -o '[0-9.]*')
+        proved=$(echo "$json_output" | grep '"proved"' | head -1 | grep -o '[0-9]*')
+        badge_url_val=$(echo "$json_output" | grep '"badge_url"' | sed 's/.*"badge_url": *"//;s/".*//')
+    fi
+
+    local color
+    color=$(badge_color "$coverage")
+    local label
+    label=$(badge_label "$coverage")
+
+    say ""
+    if [ "$color" = "brightgreen" ] || [ "$color" = "green" ]; then
+        say "  ${GREEN}${BOLD}$coverage%${NC} proved — $label"
+    elif [ "$color" = "yellow" ]; then
+        say "  ${YELLOW}${BOLD}$coverage%${NC} proved — $label"
+    else
+        say "  ${RED}${BOLD}$coverage%${NC} proved — $label"
+    fi
+    say ""
+    say "  $with_contracts functions with contracts, $proved proved"
+    say ""
+    say "  Badge: $badge_url_val"
+    say ""
+    say "  Add to README:"
+    say "    ![Proof Coverage]($badge_url_val)"
+    say ""
+
+    # Generate markdown if requested
+    if [ "$format" = "md" ] || [ "$format" = "both" ]; then
+        if ! command -v jq >/dev/null 2>&1; then
+            warn "jq not found — skipping markdown report"
+        else
+            local md_output="${output%.json}.md"
+            generate_markdown "$output" > "$md_output"
+            info "Markdown written to ${BOLD}$md_output${NC}"
+        fi
+    fi
+
+}
+
+# --- badge command ---
+
+cmd_badge() {
+    local json_file="${1:-proof-coverage.json}"
+    [ -f "$json_file" ] || die "JSON report not found: $json_file"
+    command -v jq >/dev/null 2>&1 || die "jq is required for the badge command"
+
+    local coverage
+    coverage=$(jq -r '.summary.coverage_percent' "$json_file")
+    local url
+    url=$(badge_url "$coverage")
+    say "$url"
+}
+
+# --- version ---
+
+cmd_version() {
+    say "rattle-proof-coverage $VERSION"
+}
+
+# --- Main ---
+
+case "${1:-help}" in
+    scan)       shift; cmd_scan "$@" ;;
+    badge)      shift; cmd_badge "$@" ;;
+    version|--version|-V) cmd_version ;;
+    help|-h|--help) usage ;;
+    *)          err "Unknown: $1"; usage; exit 1 ;;
+esac

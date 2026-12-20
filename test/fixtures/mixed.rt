@@ -1,0 +1,31 @@
+#![total]
+
+fn proved_add(a: usize, b: usize) -> usize
+    requires { a + b < 2 ^ usize_bits }
+    ensures { result == a + b }
+{
+    a + b
+}
+
+fn only_requires(x: usize)
+    requires { x > 0 }
+{
+    println!("positive");
+}
+
+fn only_ensures() -> usize
+    ensures { result == 42 }
+{
+    42
+}
+
+fn plain_function(s: &str) {
+    println!("{}", s);
+}
+
+fn both_contracts(a: usize, b: usize) -> usize
+    requires { a < b }
+    ensures { result > 0 }
+{
+    b - a
+}

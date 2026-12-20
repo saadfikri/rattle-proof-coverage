@@ -1,0 +1,17 @@
+#[derive(Drop)]
+struct Half {
+    value: usize,
+    ghost can_double: { 2 * value < 2 ^ usize_bits },
+}
+
+fn double(half: Half) -> usize
+    ensures { result == 2 * half.value }
+{
+    half.value + half.value
+}
+
+fn make_half(v: usize) -> Half
+    requires { 2 * v < 2 ^ usize_bits }
+{
+    Half { value: v }
+}

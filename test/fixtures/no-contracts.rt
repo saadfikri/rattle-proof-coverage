@@ -1,0 +1,11 @@
+fn hello() {
+    println!("hello");
+}
+
+fn add(a: usize, b: usize) -> usize {
+    a + b
+}
+
+fn main() -> u8 {
+    0
+}

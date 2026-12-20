@@ -1,0 +1,16 @@
+trait Bounded {
+    ghost most: { N };
+    fn most(&self) -> usize
+        ensures { result == most };
+}
+
+impl Bounded for u8 {
+    ghost most = { 255 };
+    fn most(&self) -> usize { 255 }
+}
+
+fn most_of<T: Bounded>(it: &T) -> usize
+    ensures { result == T-Bounded.most }
+{
+    it.most()
+}

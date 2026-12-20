@@ -1,0 +1,16 @@
+fn complex_add(a: usize, b: usize, c: usize) -> usize
+    requires {
+        a + b < 2 ^ usize_bits
+        && b + c < 2 ^ usize_bits
+        && a + b + c < 2 ^ usize_bits
+    }
+    ensures {
+        result == a + b + c
+    }
+{
+    a + b + c
+}
+
+fn simple(x: usize) -> usize {
+    x
+}

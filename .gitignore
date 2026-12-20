@@ -1,0 +1,4 @@
+proof-coverage.json
+proof-coverage.md
+*.tmp
+.DS_Store

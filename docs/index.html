@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>rattle-proof-coverage — Proof Coverage Badges for Rattle</title>
+    <meta name="description" content="Gamify formal verification. Add proof coverage badges to your Rattle projects.">
+    <meta property="og:title" content="rattle-proof-coverage">
+    <meta property="og:description" content="Proof coverage badges for Rattle projects. The first formal verification gamification tool.">
+    <meta property="og:type" content="website">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0d1117; color: #c9d1d9;
+            line-height: 1.6;
+        }
+        a { color: #58a6ff; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .container { max-width: 800px; margin: 0 auto; padding: 0 24px; }
+
+        /* Hero */
+        .hero { text-align: center; padding: 80px 0 60px; }
+        .hero h1 { font-size: 2.5em; color: #f0f6fc; margin-bottom: 12px; }
+        .hero .tagline { font-size: 1.2em; color: #8b949e; margin-bottom: 32px; }
+        .badges { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 24px; }
+        .badges img { height: 24px; }
+
+        /* Sections */
+        section { padding: 48px 0; border-top: 1px solid #21262d; }
+        section h2 { font-size: 1.5em; color: #f0f6fc; margin-bottom: 16px; }
+        section h3 { font-size: 1.1em; color: #f0f6fc; margin: 20px 0 8px; }
+
+        /* Code blocks */
+        pre {
+            background: #161b22; border: 1px solid #30363d; border-radius: 6px;
+            padding: 16px; overflow-x: auto; font-size: 14px; margin: 12px 0;
+        }
+        code { font-family: 'SF Mono', 'Fira Code', monospace; color: #c9d1d9; }
+        .cmd { color: #7ee787; }
+        .comment { color: #8b949e; }
+        .str { color: #a5d6ff; }
+
+        /* Steps */
+        .steps { counter-reset: step; }
+        .step {
+            position: relative; padding-left: 48px; margin-bottom: 24px;
+            counter-increment: step;
+        }
+        .step::before {
+            content: counter(step);
+            position: absolute; left: 0; top: 0;
+            width: 32px; height: 32px; border-radius: 50%;
+            background: #21262d; border: 2px solid #30363d;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; color: #58a6ff; font-size: 14px;
+            line-height: 32px; text-align: center;
+        }
+        .step h3 { margin-top: 4px; }
+
+        /* Badge gallery */
+        .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+        .gallery-item {
+            background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+            padding: 20px; text-align: center;
+        }
+        .gallery-item img { margin-bottom: 8px; }
+        .gallery-item .label { font-size: 13px; color: #8b949e; }
+
+        /* Footer */
+        footer {
+            padding: 32px 0; border-top: 1px solid #21262d;
+            text-align: center; color: #8b949e; font-size: 14px;
+        }
+        footer a { color: #8b949e; }
+        footer a:hover { color: #58a6ff; }
+
+        @media (max-width: 600px) {
+            .hero h1 { font-size: 1.8em; }
+            .hero { padding: 48px 0 36px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="hero">
+            <h1>rattle-proof-coverage</h1>
+            <p class="tagline">Gamify formal verification. Add proof coverage badges to your Rattle projects.</p>
+            <div class="badges">
+                <img src="https://img.shields.io/badge/proved-100%25-brightgreen" alt="100% proved">
+                <img src="https://img.shields.io/badge/proved-83%25-green" alt="83% proved">
+                <img src="https://img.shields.io/badge/proved-60%25-yellow" alt="60% proved">
+                <img src="https://img.shields.io/badge/license-Apache_2.0-blue" alt="License">
+            </div>
+            <p>The first proof coverage tool for <a href="https://github.com/anthropics/rattle">Rattle</a>.</p>
+        </div>
+
+        <section>
+            <h2>What is proof coverage?</h2>
+            <p>Rattle functions can carry formal contracts — <code>requires</code> preconditions and <code>ensures</code> postconditions that the compiler verifies. Proof coverage measures how many of your functions have verified contracts. It's like test coverage, but for mathematical proofs.</p>
+        </section>
+
+        <section>
+            <h2>Quick Start</h2>
+            <div class="steps">
+                <div class="step">
+                    <h3>Install</h3>
+                    <pre><code><span class="cmd">git clone</span> https://github.com/saadfikri/rattle-proof-coverage
+<span class="cmd">cd</span> rattle-proof-coverage && <span class="cmd">chmod +x</span> bin/rattle-proof-coverage</code></pre>
+                </div>
+                <div class="step">
+                    <h3>Scan your project</h3>
+                    <pre><code><span class="cmd">rattle-proof-coverage scan</span> src/
+<span class="comment"># => 83.3% proved — mostly proved
+# => Badge: https://img.shields.io/badge/proved-83%25-green</span></code></pre>
+                </div>
+                <div class="step">
+                    <h3>Add badge to README</h3>
+                    <pre><code><span class="str">![Proof Coverage](https://img.shields.io/badge/proved-83%25-green)</span></code></pre>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2>GitHub Action</h2>
+            <p>Automatically report proof coverage on every PR.</p>
+            <pre><code><span class="comment"># .github/workflows/proof-coverage.yml</span>
+name: Proof Coverage
+on: [pull_request]
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: saadfikri/rattle-proof-coverage@v1
+        with:
+          path: <span class="str">'src/'</span>
+          comment: <span class="str">'true'</span></code></pre>
+        </section>
+
+        <section>
+            <h2>Badge Gallery</h2>
+            <div class="gallery">
+                <div class="gallery-item">
+                    <img src="https://img.shields.io/badge/proved-100%25-brightgreen" alt="100%"><br>
+                    <span class="label">fully proved</span>
+                </div>
+                <div class="gallery-item">
+                    <img src="https://img.shields.io/badge/proved-85%25-green" alt="85%"><br>
+                    <span class="label">mostly proved (80-99%)</span>
+                </div>
+                <div class="gallery-item">
+                    <img src="https://img.shields.io/badge/proved-62%25-yellow" alt="62%"><br>
+                    <span class="label">partially proved (50-79%)</span>
+                </div>
+                <div class="gallery-item">
+                    <img src="https://img.shields.io/badge/proved-25%25-red" alt="25%"><br>
+                    <span class="label">unproved (&lt;50%)</span>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2>Example Output</h2>
+            <h3>JSON Report</h3>
+            <pre><code>{
+  <span class="str">"summary"</span>: {
+    <span class="str">"total_functions"</span>: 15,
+    <span class="str">"with_contracts"</span>: 12,
+    <span class="str">"proved"</span>: 10,
+    <span class="str">"unproved"</span>: 2,
+    <span class="str">"coverage_percent"</span>: 83.3
+  },
+  <span class="str">"badge_url"</span>: <span class="str">"https://img.shields.io/badge/proved-83%25-green"</span>
+}</code></pre>
+            <h3>PR Comment</h3>
+            <pre><code>## Proof Coverage: 83.3%
+
+| Metric           | Count |
+|------------------|-------|
+| Total functions  | 15    |
+| With contracts   | 12    |
+| Proved           | 10    |
+| Unproved         | 2     |
+
+### Unproved Functions
+| Function   | File         | Line |
+|------------|--------------|------|
+| `validate` | src/auth.rt  | 42   |
+| `process`  | src/core.rt  | 108  |</code></pre>
+        </section>
+
+        <footer>
+            <p>
+                <a href="https://github.com/saadfikri/rattle-proof-coverage">GitHub</a> ·
+                <a href="https://github.com/anthropics/rattle">Rattle</a> ·
+                <a href="https://github.com/saadfikri/rattle-mac">rattle-mac</a>
+            </p>
+            <p>Apache 2.0 · Built by <a href="https://github.com/saadfikri">Saad Fikri</a></p>
+        </footer>
+    </div>
+</body>
+</html>
