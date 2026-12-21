@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-readonly VERSION="0.1.0"
+readonly VERSION="0.1.1"
 SCRIPT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 readonly SCRIPT_DIR
 
@@ -155,7 +155,8 @@ cmd_scan() {
         say "  ${RED}${BOLD}$coverage%${NC} proved — $label"
     fi
     say ""
-    say "  $with_contracts functions with contracts, $proved proved"
+    fn_word="functions"; [ "$with_contracts" = "1" ] && fn_word="function"
+    say "  $with_contracts $fn_word with contracts, $proved proved"
     say ""
     say "  Badge: $badge_url_val"
     say ""

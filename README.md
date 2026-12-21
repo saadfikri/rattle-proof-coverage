@@ -7,13 +7,22 @@ Proof coverage badges for [Rattle](https://github.com/anthropics/rattle) project
 
 The first proof coverage gamification tool for Rattle.
 
-## Quick Start
+## Install
+
+```bash
+brew install saadfikri/tap/rattle-proof-coverage
+```
+
+Or clone and run directly (bash only, zero dependencies):
 
 ```bash
 git clone https://github.com/saadfikri/rattle-proof-coverage
-cd rattle-proof-coverage
-chmod +x bin/rattle-proof-coverage
+chmod +x rattle-proof-coverage/bin/rattle-proof-coverage
+```
 
+## Quick Start
+
+```bash
 # Scan a project
 rattle-proof-coverage scan src/
 
@@ -138,6 +147,7 @@ Coverage is calculated as: `(proved / with_contracts) * 100`. Functions without 
 ## Related Projects
 
 - [rattle-mac](https://github.com/saadfikri/rattle-mac) — Rattle on macOS Apple Silicon
+- [rattle-fmt](https://github.com/saadfikri/rattle-fmt) — Code formatter for Rattle (PyPI)
 - [rattle-vscode](https://github.com/saadfikri/rattle-vscode) — VS Code extension for Rattle
 - [Rattle](https://github.com/anthropics/rattle) — The Rattle programming language by Anthropic
 
