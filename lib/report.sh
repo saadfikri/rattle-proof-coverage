@@ -121,7 +121,7 @@ generate_json() {
 {
   "version": "1.0",
   "tool": "rattle-proof-coverage",
-  "tool_version": "0.1.0",
+  "tool_version": "${VERSION:-0.1.1}",
   "timestamp": "${timestamp}",
   "mode": "${mode}",
   "summary": {
