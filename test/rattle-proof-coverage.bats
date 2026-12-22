@@ -24,7 +24,7 @@ scan_fixture() {
 @test "version prints version number" {
     run rattle-proof-coverage version
     [ "$status" -eq 0 ]
-    [[ "$output" == *"0.1.0"* ]]
+    [[ "$output" == *"0.1.1"* ]]
 }
 
 @test "help prints usage" {
