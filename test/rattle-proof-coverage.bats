@@ -22,9 +22,10 @@ scan_fixture() {
 # --- CLI tests ---
 
 @test "version prints version number" {
+    expected_version=$(grep '^readonly VERSION=' "$BATS_TEST_DIRNAME/../bin/rattle-proof-coverage" | cut -d'"' -f2)
     run rattle-proof-coverage version
     [ "$status" -eq 0 ]
-    [[ "$output" == *"0.1.1"* ]]
+    [[ "$output" == *"$expected_version"* ]]
 }
 
 @test "help prints usage" {
